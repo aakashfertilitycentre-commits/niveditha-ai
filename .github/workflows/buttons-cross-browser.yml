@@ -1,0 +1,99 @@
+name: Isolated Firefox and WebKit button checks
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Compare reviewed baselines or generate candidate images for review
+        required: true
+        default: compare
+        type: choice
+        options:
+          - compare
+          - generate-candidates
+
+permissions:
+  contents: read
+
+jobs:
+  buttons:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [firefox, webkit]
+    steps:
+      - name: Check out application source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install locked dependencies without changing the lockfile
+        run: |
+          npm install --global pnpm@10.26.1
+          pnpm install --frozen-lockfile
+
+      - name: Install matching browser and native prerequisites on supported Ubuntu
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: pnpm --filter @workspace/niveditha-ai exec playwright install --with-deps "$ENGINE"
+
+      - name: Start only the development fixture server
+        env:
+          PORT: "5173"
+          BASE_PATH: /
+        run: |
+          mkdir -p generated-artifacts/button-visual
+          pnpm --filter @workspace/niveditha-ai run dev \
+            > generated-artifacts/button-visual/vite.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://localhost:5173/visual/buttons.html > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat generated-artifacts/button-visual/vite.log
+          exit 1
+
+      - name: Check button paint and interactions in the selected engine
+        id: buttons
+        env:
+          CI: "true"
+          E2E_BASE_URL: http://localhost:5173/
+          ENGINE: ${{ matrix.engine }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          args=("--project=$ENGINE")
+          if [ "$MODE" = generate-candidates ]; then
+            args+=("--update-snapshots=all")
+          fi
+          pnpm --filter @workspace/niveditha-ai run test:buttons:visual "${args[@]}"
+
+      - name: Retain engine-specific results and candidate images
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: buttons-${{ matrix.engine }}-linux-${{ inputs.mode }}
+          path: |
+            artifacts/niveditha-ai/visual/snapshots/${{ matrix.engine }}/linux/
+            generated-artifacts/button-visual/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Record actual outcome and baseline review requirement
+        if: always()
+        env:
+          ENGINE: ${{ matrix.engine }}
+          MODE: ${{ inputs.mode }}
+          OUTCOME: ${{ steps.buttons.outcome }}
+        run: |
+          {
+            printf '## %s button checks\n\nMode: **%s**\n\nCommand outcome: **%s**\n\n' "$ENGINE" "$MODE" "$OUTCOME"
+            printf 'Candidate generation is not baseline approval. Review and commit only the images produced by this engine on this platform, then run compare. A missing, skipped or failed run is not verification.\n'
+          } >> "$GITHUB_STEP_SUMMARY"

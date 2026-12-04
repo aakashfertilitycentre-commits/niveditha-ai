@@ -1,0 +1,21 @@
+/* Only layout and deterministic local typography; never override button paint or states. */
+.button-fixture,
+.button-fixture * {
+  font-family: Arial, sans-serif;
+}
+.button-fixture {
+  padding: 24px;
+  width: 920px;
+}
+.button-fixture h1 { font-size: 22px; margin-bottom: 8px; }
+.button-fixture p { font-size: 14px; margin-bottom: 16px; }
+.fixture-row {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  padding: 16px 24px;
+  margin-bottom: 8px;
+  border-radius: 16px;
+  background-color: #FBF5EE;
+}
+.fixture-label { width: 180px; font-size: 14px; }

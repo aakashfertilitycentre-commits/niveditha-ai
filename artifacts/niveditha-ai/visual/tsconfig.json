@@ -1,0 +1,6 @@
+{
+  "extends": "../tsconfig.json",
+  "include": ["./**/*.ts", "./**/*.tsx", "../playwright.buttons.config.ts"],
+  "exclude": [],
+  "compilerOptions": { "jsx": "react-jsx" }
+}
