@@ -1,4 +1,4 @@
-name: Isolated Firefox and WebKit button checks
+name: Isolated desktop and touch-mobile button checks
 
 on:
   workflow_dispatch:

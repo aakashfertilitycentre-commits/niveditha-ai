@@ -28,12 +28,24 @@ test("touch capabilities and references are independent of desktop", async ({ pa
     anyHover: matchMedia("(any-hover: hover)").matches,
     coarse: matchMedia("(pointer: coarse)").matches,
     fine: matchMedia("(pointer: fine)").matches,
-    touch: navigator.maxTouchPoints > 0,
     fits: document.documentElement.scrollWidth <= innerWidth,
   }))).toEqual({
     hover: false, noHover: true, anyHover: false, coarse: true,
-    fine: false, touch: true, fits: true,
+    fine: false, fits: true,
   });
+  // WebKit's Linux mobile emulation can report maxTouchPoints=0 despite real
+  // touch input support. Verify trusted touch delivery, not navigator metadata.
+  const target = page.getByTestId("neutral-touch-target");
+  await target.evaluate((element) => {
+    element.addEventListener("pointerdown", (event) => {
+      const pointer = event as PointerEvent;
+      element.setAttribute("data-touch-delivered", String(
+        pointer.isTrusted && pointer.pointerType === "touch",
+      ));
+    }, { once: true });
+  });
+  await target.tap();
+  await expect(target).toHaveAttribute("data-touch-delivered", "true");
   expect(mobileCases.map(({ id }) => id)).toEqual([
     "amber-dashboard", "cream-dashboard", "amber-luxury", "cream-luxury",
   ]);
