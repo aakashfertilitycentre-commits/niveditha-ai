@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { defineConfig } from "@playwright/test";
+import { defineConfig, devices } from "@playwright/test";
 
 // Deliberately independent of the signed-in analytics suite and its Clerk setup.
 if (!process.env.E2E_BASE_URL) {
@@ -8,7 +8,6 @@ if (!process.env.E2E_BASE_URL) {
 
 export default defineConfig({
   testDir: "./visual",
-  testMatch: "buttons.spec.ts",
   // Never compare paint/font rasterization across engines or operating systems.
   snapshotPathTemplate: "{testDir}/snapshots/{projectName}/{platform}/{arg}{ext}",
   // Missing baselines must fail, not silently become accepted reference images.
@@ -31,6 +30,7 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
+      testMatch: "buttons.spec.ts",
       use: {
         browserName: "chromium",
         launchOptions: {
@@ -41,8 +41,27 @@ export default defineConfig({
     },
     // Use matching Playwright browsers with their normal native-host validation.
     // Never inherit the workspace's Chromium executable for these projects.
-    { name: "firefox", use: { browserName: "firefox" } },
-    { name: "webkit", use: { browserName: "webkit" } },
+    { name: "firefox", testMatch: "buttons.spec.ts", use: { browserName: "firefox" } },
+    { name: "webkit", testMatch: "buttons.spec.ts", use: { browserName: "webkit" } },
+    {
+      name: "chromium-mobile",
+      testMatch: "buttons.mobile.spec.ts",
+      use: {
+        ...devices["Pixel 7"],
+        // CSS-pixel reference images, like the desktop suite. This is emulation,
+        // not a claim about a physical device's display or released browser.
+        deviceScaleFactor: 1,
+        launchOptions: {
+          executablePath: process.env.E2E_CHROMIUM_PATH
+            || (existsSync("/repl/tools/bin/chromium") ? "/repl/tools/bin/chromium" : undefined),
+        },
+      },
+    },
+    {
+      name: "webkit-mobile",
+      testMatch: "buttons.mobile.spec.ts",
+      use: { ...devices["iPhone 13"], deviceScaleFactor: 1 },
+    },
   ],
   expect: {
     toHaveScreenshot: {

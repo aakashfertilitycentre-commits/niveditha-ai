@@ -1,0 +1,15 @@
+/* Layout and deterministic typography only. Never override button state/paint. */
+.touch-button-fixture,
+.touch-button-fixture * { font-family: Arial, sans-serif; }
+.touch-button-fixture { width: 100%; max-width: 440px; padding: 16px; }
+.touch-button-fixture h1 { font-size: 22px; margin-bottom: 8px; }
+.touch-button-fixture p { font-size: 14px; padding: 12px 0; margin-bottom: 12px; }
+.touch-fixture-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 12px;
+  padding: 20px 16px;
+  margin-bottom: 12px;
+  border-radius: 16px;
+}
+.touch-fixture-row h2 { grid-column: 1 / -1; font-size: 14px; }

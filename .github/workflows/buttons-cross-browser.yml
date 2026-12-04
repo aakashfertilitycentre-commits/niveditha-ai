@@ -22,7 +22,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: [firefox, webkit]
+        include:
+          - project: firefox
+            engine: firefox
+          - project: webkit
+            engine: webkit
+          - project: chromium-mobile
+            engine: chromium
+          - project: webkit-mobile
+            engine: webkit
     steps:
       - name: Check out application source
         uses: actions/checkout@v4
@@ -66,10 +74,10 @@ jobs:
         env:
           CI: "true"
           E2E_BASE_URL: http://localhost:5173/
-          ENGINE: ${{ matrix.engine }}
+          PROJECT: ${{ matrix.project }}
           MODE: ${{ inputs.mode }}
         run: |
-          args=("--project=$ENGINE")
+          args=("--project=$PROJECT")
           if [ "$MODE" = generate-candidates ]; then
             args+=("--update-snapshots=all")
           fi
@@ -79,9 +87,9 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: buttons-${{ matrix.engine }}-linux-${{ inputs.mode }}
+          name: buttons-${{ matrix.project }}-linux-${{ inputs.mode }}
           path: |
-            artifacts/niveditha-ai/visual/snapshots/${{ matrix.engine }}/linux/
+            artifacts/niveditha-ai/visual/snapshots/${{ matrix.project }}/linux/
             generated-artifacts/button-visual/
           if-no-files-found: warn
           retention-days: 14
@@ -89,11 +97,12 @@ jobs:
       - name: Record actual outcome and baseline review requirement
         if: always()
         env:
-          ENGINE: ${{ matrix.engine }}
+          PROJECT: ${{ matrix.project }}
           MODE: ${{ inputs.mode }}
           OUTCOME: ${{ steps.buttons.outcome }}
         run: |
           {
-            printf '## %s button checks\n\nMode: **%s**\n\nCommand outcome: **%s**\n\n' "$ENGINE" "$MODE" "$OUTCOME"
+            printf '## %s button checks\n\nMode: **%s**\n\nCommand outcome: **%s**\n\n' "$PROJECT" "$MODE" "$OUTCOME"
             printf 'Candidate generation is not baseline approval. Review and commit only the images produced by this engine on this platform, then run compare. A missing, skipped or failed run is not verification.\n'
+            printf 'Mobile projects use touch emulation, not physical iOS Safari or Android device certification.\n'
           } >> "$GITHUB_STEP_SUMMARY"
